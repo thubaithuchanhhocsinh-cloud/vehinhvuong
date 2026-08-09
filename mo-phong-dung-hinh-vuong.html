@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mô Phỏng Dựng Hình Vuông ABCD - Toán 6</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Nunito:wght@700;800;900&display=swap" rel="stylesheet">
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            chtml: { matchFontHeight: false },
+            startup: { typeset: true }
+        };
+    </script>
+    <script id="MathJax-script" defer src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        :root {
+            --bg-color: #FAFAF8;
+            --title-color: #1E3A8A;
+            --text-color: #000000;
+            --point-color: #EF4444;
+            --guide-color: #93C5FD;
+            --final-color: #1E3A8A;
+        }
+        
+        body {
+            background-color: var(--bg-color);
+            font-family: 'Be Vietnam Pro', sans-serif;
+            margin: 0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        .font-nunito { font-family: 'Nunito', sans-serif; }
+
+        #step-title {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            font-weight: 800;
+            line-height: 1.18;
+            letter-spacing: 0;
+        }
+
+        #step-title .title-symbols {
+            font: inherit;
+            font-style: normal;
+            font-weight: 800;
+            letter-spacing: 0;
+        }
+
+        #final-banner .completion-text {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            font-weight: 800;
+            font-style: normal;
+            line-height: 1.45;
+            letter-spacing: 0;
+            text-transform: none;
+        }
+        
+        #app-container {
+            flex: 1;
+            display: flex;
+            padding: 20px;
+            gap: 20px;
+            height: calc(100vh - 90px);
+        }
+
+        #left-panel {
+            width: 38%;
+            background: white;
+            border: 2px solid var(--guide-color);
+            border-radius: 16px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        #step-content-container {
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 10px;
+            scroll-behavior: smooth;
+        }
+        #step-content-container::-webkit-scrollbar { width: 6px; }
+        #step-content-container::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 4px; }
+        #step-content-container::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+
+        #right-panel {
+            width: 62%;
+            background: white;
+            border-radius: 16px;
+            position: relative;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        #bottom-panel {
+            height: 90px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            padding-bottom: 10px;
+            flex-wrap: wrap;
+        }
+
+        .ctrl-btn {
+            background-color: #3B82F6;
+            color: white;
+            font-weight: 600;
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 2px solid transparent;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+            font-size: 0.95rem;
+        }
+        .ctrl-btn:hover { background-color: #2563EB; }
+        .ctrl-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .step-btn {
+            background-color: #E2E8F0;
+            color: #475569;
+            font-weight: 600;
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: 2px solid #CBD5E1;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            opacity: 0.6;
+            pointer-events: none;
+            font-size: 0.95rem;
+        }
+
+        .step-btn.active-step {
+            background-color: #DC2626;
+            color: #FFFFFF;
+            opacity: 1;
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(220, 38, 38, 0.4);
+            border: 2px solid #FECACA;
+            z-index: 10;
+        }
+
+        .step-btn.completed {
+            opacity: 1;
+            pointer-events: auto;
+            background-color: #10B981;
+            color: white;
+            border-color: #059669;
+        }
+        
+        .step-btn.clickable {
+            opacity: 1;
+            pointer-events: auto;
+            background-color: #3B82F6;
+            color: white;
+            border-color: #2563EB;
+        }
+
+        .tool-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            z-index: 10;
+            transform-origin: 0 0;
+            will-change: transform, opacity;
+        }
+
+        .step-item {
+            background: #ffffff;
+            border: 2px solid #93C5FD;
+            transition: all 0.3s ease;
+        }
+
+        .step-item.active-step-card {
+            border: 3px solid #DC2626 !important;
+            box-shadow: 0 6px 16px rgba(220, 38, 38, 0.2);
+            background-color: #FEF2F2;
+        }
+
+        .step-item.completed-step-card {
+            border: 2px solid #3B82F6 !important;
+            box-shadow: 0 3px 10px rgba(59, 130, 246, 0.14);
+            background-color: #EFF6FF;
+        }
+
+        .step-instruction {
+            margin: 0;
+            color: #111827;
+            font-family: 'Be Vietnam Pro', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 400;
+            line-height: 1.65;
+        }
+
+        .step-instruction .step-label {
+            color: #4CAF50;
+            font: inherit;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+        
+        #final-banner {
+            position: absolute;
+            bottom: 20px;
+            left: 0;
+            right: 0;
+            text-align: center;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+            z-index: 50;
+        }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+    <div id="left-panel">
+        <h1 id="step-title" class="text-xl text-blue-900 mb-3 text-center">
+            <span class="block">DỰNG HÌNH</span>
+            <span class="block">VUÔNG <span class="title-symbols">ABCD</span></span>
+        </h1>
+        <div id="param-wrapper" class="mb-3 bg-blue-50 p-2.5 rounded-xl border border-blue-200 flex items-center justify-between shadow-sm">
+            <label for="side-input" class="font-nunito font-bold text-blue-900 text-xs">Độ dài cạnh $a$ (cm):</label>
+            <div class="flex items-center gap-2">
+                <input type="number" id="side-input" value="4" min="2" max="6" step="0.5" class="w-16 px-2 py-1 text-center font-bold text-blue-800 border-2 border-blue-300 rounded-lg focus:outline-none bg-white">
+                <button id="btn-apply" class="bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1 rounded-lg text-xs font-bold shadow">Áp dụng</button>
+            </div>
+        </div>
+        <div id="status-indicator" class="text-xs font-semibold text-gray-500 mb-2 italic text-center">Trạng thái: Sẵn sàng</div>
+        
+        <div id="step-content-container" lang="vi" class="flex flex-col gap-3">
+            <div class="step-item p-3.5 rounded-xl shadow-sm"><p class="step-instruction"><span class="step-label">Bước 1.</span> Vẽ đoạn thẳng $AB=4\text{ cm}$.</p></div>
+            <div class="step-item p-3.5 rounded-xl shadow-sm"><p class="step-instruction"><span class="step-label">Bước 2.</span> Vẽ đường thẳng vuông góc với $AB$ tại $A$. Xác định điểm $D$ trên đường thẳng đó sao cho $AD=4\text{ cm}$.</p></div>
+            <div class="step-item p-3.5 rounded-xl shadow-sm"><p class="step-instruction"><span class="step-label">Bước 3.</span> Vẽ đường thẳng vuông góc với $AB$ tại $B$. Xác định điểm $C$ trên đường thẳng đó sao cho $BC=4\text{ cm}$.</p></div>
+            <div class="step-item p-3.5 rounded-xl shadow-sm"><p class="step-instruction"><span class="step-label">Bước 4.</span> Nối $C$ với $D$ ta được hình vuông $ABCD$.</p></div>
+        </div>
+    </div>
+
+    <div id="right-panel">
+        <canvas id="simCanvas"></canvas>
+
+        <!-- Thước thẳng -->
+        <div id="ruler" class="tool-overlay" style="width: 500px; height: 50px;">
+            <svg viewBox="0 0 500 50" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="ruler-bg" x1="0%" y1="0%" x2="0%" y2="100%">
+                        <stop offset="0%" stop-color="rgba(255, 255, 255, 0.95)"/>
+                        <stop offset="100%" stop-color="rgba(220, 235, 255, 0.9)"/>
+                    </linearGradient>
+                    <filter id="shadow-r"><feDropShadow dx="2" dy="4" stdDeviation="3" flood-opacity="0.3"/></filter>
+                </defs>
+                <rect x="0" y="0" width="500" height="45" rx="3" fill="url(#ruler-bg)" stroke="#64748b" stroke-width="1.5" filter="url(#shadow-r)"/>
+                <line x1="0" y1="1" x2="500" y2="1" stroke="#ffffff" stroke-width="2"/>
+                <g stroke="#1e293b" stroke-width="1.2" id="ruler-ticks">
+                    <!-- Vạch chia sẽ được vẽ hoặc dựng tĩnh đủ 10cm -->
+                </g>
+                <g font-family="'Nunito', sans-serif" font-size="12" font-weight="900" fill="#0f172a" id="ruler-nums">
+                </g>
+            </svg>
+        </div>
+
+        <!-- Ê-ke -->
+        <div id="set-square" class="tool-overlay" style="width: 320px; height: 260px;">
+            <svg viewBox="0 0 320 260" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="es-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="rgba(255, 237, 213, 0.75)"/>
+                        <stop offset="100%" stop-color="rgba(254, 215, 170, 0.85)"/>
+                    </linearGradient>
+                    <filter id="shadow-es"><feDropShadow dx="3" dy="5" stdDeviation="4" flood-opacity="0.35"/></filter>
+                </defs>
+                <!-- Ê-ke vuông cân 45 độ hoặc 30-60 -->
+                <polygon points="10,250 310,250 10,20" fill="url(#es-bg)" stroke="#ea580c" stroke-width="2" filter="url(#shadow-es)"/>
+                <!-- Khoét trống bên trong ê-ke -->
+                <polygon points="50,220 240,220 50,70" fill="white" fill-opacity="0.95" stroke="#f97316" stroke-width="1"/>
+                <!-- Ký hiệu góc vuông tại (10, 250) -->
+                <rect x="10" y="230" width="20" height="20" fill="none" stroke="#c2410c" stroke-width="1.5"/>
+                <!-- Vạch chia trên cạnh góc vuông -->
+                <g stroke="#c2410c" stroke-width="1" id="es-ticks">
+                    <line x1="10" y1="250" x2="10" y2="240"/>
+                    <line x1="10" y1="220" x2="18" y2="220"/>
+                    <line x1="10" y1="190" x2="18" y2="190"/>
+                    <line x1="10" y1="160" x2="18" y2="160"/>
+                    <line x1="10" y1="130" x2="18" y2="130"/>
+                    <line x1="10" y1="100" x2="18" y2="100"/>
+                </g>
+            </svg>
+        </div>
+
+        <!-- Bút chì -->
+        <div id="pencil" class="tool-overlay" style="width: 30px; height: 100px;">
+            <svg viewBox="0 0 30 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <defs>
+                    <linearGradient id="pen-wood" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#d4a373"/><stop offset="50%" stop-color="#faedcd"/><stop offset="100%" stop-color="#cc8b59"/>
+                    </linearGradient>
+                    <linearGradient id="pen-yellow" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#f59e0b"/><stop offset="50%" stop-color="#fcd34d"/><stop offset="100%" stop-color="#d97706"/>
+                    </linearGradient>
+                    <linearGradient id="pen-metal" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#9ca3af"/><stop offset="50%" stop-color="#f3f4f6"/><stop offset="100%" stop-color="#6b7280"/>
+                    </linearGradient>
+                    <filter id="pen-shadow"><feDropShadow dx="2" dy="4" stdDeviation="3" flood-opacity="0.4"/></filter>
+                </defs>
+                <g filter="url(#pen-shadow)">
+                    <rect x="5" y="20" width="20" height="15" fill="url(#pen-metal)"/>
+                    <rect x="5" y="35" width="20" height="40" fill="url(#pen-yellow)"/>
+                    <polygon points="5,75 25,75 15,95" fill="url(#pen-wood)"/>
+                    <polygon points="12.5,90 17.5,90 15,100" fill="#374151"/>
+                </g>
+            </svg>
+        </div>
+
+        <div id="final-banner">
+            <span class="completion-text inline-block bg-white px-6 py-2.5 rounded-2xl border-4 border-blue-600 shadow-xl text-xl text-blue-900">
+                Đã dựng xong hình vuông ABCD có cạnh <span id="banner-val">4</span> cm
+            </span>
+        </div>
+    </div>
+</div>
+
+<div id="bottom-panel">
+    <button class="step-btn font-nunito" id="btn-step-1" onclick="goToStep(1)">Bước 1</button>
+    <button class="step-btn font-nunito" id="btn-step-2" onclick="goToStep(2)">Bước 2</button>
+    <button class="step-btn font-nunito" id="btn-step-3" onclick="goToStep(3)">Bước 3</button>
+    <button class="step-btn font-nunito" id="btn-step-4" onclick="goToStep(4)">Bước 4</button>
+    <button class="ctrl-btn bg-emerald-600 hover:bg-emerald-700" id="btn-play-all" onclick="playAll()">Chạy toàn bộ</button>
+    <button class="ctrl-btn bg-gray-700 hover:bg-gray-800" id="btn-reset" onclick="resetSimulation()">Vẽ lại</button>
+</div>
+
+<script>
+    // Tất cả hình học, dụng cụ, bút và nét dùng chung tọa độ CSS pixel.
+    const canvas = document.getElementById('simCanvas');
+    const ctx = canvas.getContext('2d');
+    const rulerEl = document.getElementById('ruler');
+    const setSquareEl = document.getElementById('set-square');
+    const pencilEl = document.getElementById('pencil');
+    const statusIndicator = document.getElementById('status-indicator');
+    const finalBanner = document.getElementById('final-banner');
+    const sideInput = document.getElementById('side-input');
+
+    const PENCIL_TIP_LOCAL = { x: 15, y: 100 };
+    const RULER_ZERO_LOCAL_X = 20;
+    const RULER_HEIGHT = 52;
+    const EPSILON = 0.25;
+    const TOOL_MOVE_MS = 2800;
+    const DRAW_MS = 3200;
+    const OBSERVE_MS = 950;
+
+    let sideCm = 4;
+    let pixelsPerCm = 40;
+    let sidePx = sideCm * pixelsPerCm;
+    let cw = 0;
+    let ch = 0;
+    let currentStep = 0;
+    let isRunning = false;
+    let isPlayingAll = false;
+    let animationToken = 0;
+
+    const points = {};
+    const placements = {};
+    const state = {
+        abProgress: 0,
+        adProgress: 0,
+        bcProgress: 0,
+        cdProgress: 0,
+        showA: false,
+        showB: false,
+        showC: false,
+        showD: false
+    };
+
+    function add(a, b) { return { x: a.x + b.x, y: a.y + b.y }; }
+    function subtract(a, b) { return { x: a.x - b.x, y: a.y - b.y }; }
+    function scale(v, k) { return { x: v.x * k, y: v.y * k }; }
+    function dot(a, b) { return a.x * b.x + a.y * b.y; }
+    function cross(a, b) { return a.x * b.y - a.y * b.x; }
+    function distance(a, b) { return Math.hypot(b.x - a.x, b.y - a.y); }
+    function normalize(v) {
+        const length = Math.hypot(v.x, v.y);
+        if (length < 1e-9) throw new Error('Không thể chuẩn hóa vectơ có độ dài bằng 0.');
+        return { x: v.x / length, y: v.y / length };
+    }
+    function lerpPoint(a, b, t) {
+        return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+    }
+    function pointOnStroke(placement, progress) {
+        return add(placement.activeEdge.start, scale(placement.activeEdge.unit, placement.strokeLength * progress));
+    }
+    function distancePointToEdgeLine(point, edge) {
+        return Math.abs(cross(subtract(point, edge.start), edge.unit));
+    }
+    function edgeParameter(point, edge) {
+        return dot(subtract(point, edge.start), edge.unit);
+    }
+    function requireValid(condition, message) {
+        if (!condition) throw new Error('Lỗi ràng buộc hình học: ' + message);
+    }
+
+    // Bộ giải thật: tạo mép hữu hạn phủ nét và chừa thêm đúng 1 cm.
+    function solveToolPlacement({ toolType, start, end, baseDirection = null, orientation = 'normal' }) {
+        const strokeVector = subtract(end, start);
+        const strokeLength = distance(start, end);
+        const unit = normalize(strokeVector);
+        const actualLength = strokeLength + pixelsPerCm;
+        const activeEdge = {
+            start: { ...start },
+            end: add(start, scale(unit, actualLength)),
+            unit,
+            length: actualLength
+        };
+        const placement = {
+            toolType,
+            start: { ...start },
+            end: { ...end },
+            strokeLength,
+            actualLength,
+            activeEdge,
+            zeroTickPoint: { ...start },
+            baseDirection: baseDirection ? normalize(baseDirection) : null,
+            rightAngleVertex: toolType === 'setSquare' ? { ...start } : null,
+            orientation
+        };
+        validatePlacement(placement);
+        return placement;
+    }
+
+    function validatePlacement(placement) {
+        const startDistance = distancePointToEdgeLine(placement.start, placement.activeEdge);
+        const endDistance = distancePointToEdgeLine(placement.end, placement.activeEdge);
+        const startS = edgeParameter(placement.start, placement.activeEdge);
+        const endS = edgeParameter(placement.end, placement.activeEdge);
+        requireValid(startDistance <= EPSILON, 'Điểm đầu không nằm trên mép hoạt động.');
+        requireValid(endDistance <= EPSILON, 'Điểm cuối không nằm trên mép hoạt động.');
+        requireValid(Math.abs(startS) <= EPSILON, 'Vạch 0 không trùng điểm đầu.');
+        requireValid(endS <= placement.activeEdge.length - pixelsPerCm + EPSILON, 'Mép dụng cụ không chừa đủ 1 cm sau điểm cuối.');
+        requireValid(placement.activeEdge.length + EPSILON >= placement.strokeLength + pixelsPerCm, 'Dụng cụ không đủ dài.');
+        if (placement.toolType === 'setSquare') {
+            requireValid(distance(placement.rightAngleVertex, placement.start) <= EPSILON, 'Đỉnh góc vuông không trùng điểm dựng.');
+            requireValid(Math.abs(dot(placement.baseDirection, placement.activeEdge.unit)) <= 1e-9, 'Hai cạnh ê-ke không vuông góc.');
+        }
+    }
+
+    function computeGeometry() {
+        // Dành chỗ cho 1 cm dư ở hai bên, bút cao 100 px và thân thước.
+        const widthScale = (cw - 80) / (sideCm + 2);
+        const heightScale = (ch - 180) / sideCm;
+        pixelsPerCm = Math.max(16, Math.min(40, widthScale, heightScale));
+        sidePx = sideCm * pixelsPerCm;
+
+        const originX = (cw - sidePx) / 2;
+        const originY = (ch + sidePx + 40) / 2;
+        points.A = { x: originX, y: originY };
+        points.B = { x: originX + sidePx, y: originY };
+        points.C = { x: originX + sidePx, y: originY - sidePx };
+        points.D = { x: originX, y: originY - sidePx };
+
+        placements.AB = solveToolPlacement({ toolType: 'ruler', start: points.A, end: points.B });
+        placements.AD = solveToolPlacement({
+            toolType: 'setSquare',
+            start: points.A,
+            end: points.D,
+            baseDirection: { x: 1, y: 0 },
+            orientation: 'right'
+        });
+        placements.BC = solveToolPlacement({
+            toolType: 'setSquare',
+            start: points.B,
+            end: points.C,
+            baseDirection: { x: -1, y: 0 },
+            orientation: 'left'
+        });
+        // Vẽ từ D đến C để vạch 0, đầu bút và điểm đầu cùng nằm tại D.
+        placements.DC = solveToolPlacement({ toolType: 'ruler', start: points.D, end: points.C });
+    }
+
+    function buildRuler() {
+        const lengthCm = Math.ceil(sideCm + 1);
+        const width = RULER_ZERO_LOCAL_X + lengthCm * pixelsPerCm + 12;
+        rulerEl.style.width = width + 'px';
+        rulerEl.style.height = RULER_HEIGHT + 'px';
+        let ticks = '';
+        let numbers = '';
+        const totalMm = lengthCm * 10;
+        for (let i = 0; i <= totalMm; i++) {
+            const x = RULER_ZERO_LOCAL_X + i * pixelsPerCm / 10;
+            const isCm = i % 10 === 0;
+            const isHalf = i % 5 === 0;
+            const tickHeight = isCm ? 25 : (isHalf ? 17 : 10);
+            const strokeWidth = isCm ? 1.8 : (isHalf ? 1.35 : 0.9);
+            ticks += `<line x1="${x}" y1="0" x2="${x}" y2="${tickHeight}" stroke="#1e293b" stroke-width="${strokeWidth}"/>`;
+            if (isCm) {
+                const value = i / 10;
+                numbers += `<text x="${x}" y="44" text-anchor="middle" font-family="Nunito, sans-serif" font-size="15" font-weight="900" fill="#0f172a">${value}</text>`;
+            }
+        }
+        rulerEl.innerHTML = `
+            <svg width="${width}" height="${RULER_HEIGHT}" viewBox="0 0 ${width} ${RULER_HEIGHT}" xmlns="http://www.w3.org/2000/svg" overflow="visible">
+                <defs>
+                    <linearGradient id="rulerDynamicBg" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stop-color="rgba(255,255,255,.96)"/>
+                        <stop offset="100%" stop-color="rgba(219,234,254,.92)"/>
+                    </linearGradient>
+                    <filter id="rulerDynamicShadow"><feDropShadow dx="1" dy="3" stdDeviation="2" flood-opacity=".25"/></filter>
+                </defs>
+                <rect x="0" y="0" width="${width}" height="49" rx="3" fill="url(#rulerDynamicBg)" stroke="#64748b" stroke-width="1.2" filter="url(#rulerDynamicShadow)"/>
+                <line x1="0" y1="0" x2="${width}" y2="0" stroke="#334155" stroke-width="1.2"/>
+                ${ticks}
+                ${numbers}
+            </svg>`;
+        return { x: RULER_ZERO_LOCAL_X, y: 0 };
+    }
+
+    function buildSetSquare(placement) {
+        const width = placement.strokeLength + pixelsPerCm;
+        const height = placement.strokeLength + pixelsPerCm;
+        const mirrored = placement.orientation === 'left';
+        setSquareEl.style.width = width + 'px';
+        setSquareEl.style.height = height + 'px';
+
+        const activeX = mirrored ? width : 0;
+        const inwardSign = mirrored ? -1 : 1;
+        const rightAngleX = mirrored ? width : 0;
+        let ticks = '';
+        const mm = pixelsPerCm / 10;
+        const activeCount = Math.floor(height / mm);
+        const baseCount = Math.floor(width / mm);
+
+        for (let i = 0; i <= activeCount; i++) {
+            const y = height - i * mm;
+            const isCm = i % 10 === 0;
+            const isHalf = i % 5 === 0;
+            const len = isCm ? 16 : (isHalf ? 11 : 6);
+            ticks += `<line x1="${activeX}" y1="${y}" x2="${activeX + inwardSign * len}" y2="${y}" stroke="#9a3412" stroke-width="${isCm ? 1.5 : 1}"/>`;
+        }
+        for (let i = 0; i <= baseCount; i++) {
+            const x = mirrored ? width - i * mm : i * mm;
+            const isCm = i % 10 === 0;
+            const isHalf = i % 5 === 0;
+            const len = isCm ? 16 : (isHalf ? 11 : 6);
+            ticks += `<line x1="${x}" y1="${height}" x2="${x}" y2="${height - len}" stroke="#9a3412" stroke-width="${isCm ? 1.5 : 1}"/>`;
+        }
+
+        const outer = mirrored
+            ? `${width},${height} 0,${height} ${width},0`
+            : `0,${height} ${width},${height} 0,0`;
+        const inset = Math.max(28, Math.min(width, height) * 0.18);
+        const inner = mirrored
+            ? `${width - inset},${height - inset} ${inset * 1.45},${height - inset} ${width - inset},${inset * 1.45}`
+            : `${inset},${height - inset} ${width - inset * 1.45},${height - inset} ${inset},${inset * 1.45}`;
+        const markerX = mirrored ? width - 20 : 0;
+
+        setSquareEl.innerHTML = `
+            <svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg" overflow="visible">
+                <defs>
+                    <linearGradient id="setSquareDynamicBg" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="rgba(251,146,60,.72)"/>
+                        <stop offset="100%" stop-color="rgba(249,115,22,.82)"/>
+                    </linearGradient>
+                    <filter id="setSquareDynamicShadow"><feDropShadow dx="2" dy="3" stdDeviation="3" flood-opacity=".28"/></filter>
+                </defs>
+                <polygon points="${outer}" fill="url(#setSquareDynamicBg)" stroke="#c2410c" stroke-width="2" filter="url(#setSquareDynamicShadow)"/>
+                <polygon points="${inner}" fill="rgba(255,255,255,.9)" stroke="#c2410c" stroke-width="1.2"/>
+                <rect x="${markerX}" y="${height - 20}" width="20" height="20" fill="none" stroke="#9a3412" stroke-width="1.5"/>
+                ${ticks}
+            </svg>`;
+
+        return mirrored ? { x: width, y: height } : { x: 0, y: height };
+    }
+
+    function placeOverlayByAnchor(el, worldPoint, localAnchor) {
+        const left = worldPoint.x - localAnchor.x;
+        const top = worldPoint.y - localAnchor.y;
+        el.style.transform = `translate(${left}px, ${top}px)`;
+        return { x: left + localAnchor.x, y: top + localAnchor.y };
+    }
+
+    function placePencilTip(worldPoint) {
+        const renderedTip = placeOverlayByAnchor(pencilEl, worldPoint, PENCIL_TIP_LOCAL);
+        requireValid(distance(renderedTip, worldPoint) <= 0.1, 'Đỉnh ngòi hiển thị không trùng tọa độ đầu bút.');
+    }
+
+    function validateCurrentPoint(placement, point) {
+        const perpendicularError = distancePointToEdgeLine(point, placement.activeEdge);
+        const s = edgeParameter(point, placement.activeEdge);
+        requireValid(perpendicularError <= EPSILON, 'Mũi bút rời khỏi mép hoạt động.');
+        requireValid(s >= -EPSILON && s <= placement.strokeLength + EPSILON, 'Mũi bút vượt miền nét cần vẽ.');
+    }
+
+    function drawStroke(placement, progress) {
+        if (progress <= 0) return;
+        const current = pointOnStroke(placement, progress);
+        ctx.beginPath();
+        ctx.moveTo(placement.start.x, placement.start.y);
+        ctx.lineTo(current.x, current.y);
+        ctx.strokeStyle = '#1E3A8A';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+    }
+
+    function drawScene() {
+        ctx.clearRect(0, 0, cw, ch);
+        drawStroke(placements.AB, state.abProgress);
+        drawStroke(placements.AD, state.adProgress);
+        drawStroke(placements.BC, state.bcProgress);
+        drawStroke(placements.DC, state.cdProgress);
+        drawCompletedMeasurements();
+        if (state.showA) drawPoint(points.A, 'A');
+        if (state.showB) drawPoint(points.B, 'B');
+        if (state.showC) drawPoint(points.C, 'C');
+        if (state.showD) drawPoint(points.D, 'D');
+    }
+
+    function formatCentimeters(value) {
+        return String(value).replace('.', ',') + ' cm';
+    }
+
+    function drawMeasurementBadge(text, x, y) {
+        ctx.save();
+        ctx.font = "700 14px 'Be Vietnam Pro'";
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const paddingX = 8;
+        const height = 24;
+        const width = ctx.measureText(text).width + paddingX * 2;
+        ctx.fillStyle = 'rgba(255,255,255,0.94)';
+        ctx.strokeStyle = '#93C5FD';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        if (typeof ctx.roundRect === 'function') {
+            ctx.roundRect(x - width / 2, y - height / 2, width, height, 7);
+        } else {
+            ctx.rect(x - width / 2, y - height / 2, width, height);
+        }
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#1E3A8A';
+        ctx.fillText(text, x, y + 0.5);
+        ctx.restore();
+    }
+
+    function drawCompletedMeasurements() {
+        const label = formatCentimeters(sideCm);
+        if (state.abProgress >= 0.999) {
+            drawMeasurementBadge(label, (points.A.x + points.B.x) / 2, points.A.y + 31);
+        }
+        if (state.adProgress >= 0.999) {
+            drawMeasurementBadge(label, points.A.x - 42, (points.A.y + points.D.y) / 2);
+        }
+        if (state.bcProgress >= 0.999) {
+            drawMeasurementBadge(label, points.B.x + 42, (points.B.y + points.C.y) / 2);
+        }
+        if (state.cdProgress >= 0.999) {
+            drawMeasurementBadge(label, (points.D.x + points.C.x) / 2, points.D.y - 27);
+        }
+    }
+
+    function drawPoint(p, label) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 5, 0, Math.PI * 2);
+        ctx.fillStyle = '#EF4444';
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.stroke();
+        ctx.font = "bold 16px 'Nunito'";
+        ctx.fillStyle = '#1E3A8A';
+        if (label === 'A') ctx.fillText(label, p.x - 22, p.y + 22);
+        else if (label === 'B') ctx.fillText(label, p.x + 12, p.y + 22);
+        else if (label === 'C') ctx.fillText(label, p.x + 12, p.y - 14);
+        else ctx.fillText(label, p.x - 22, p.y - 14);
+    }
+
+    function easeInOutCubic(t) {
+        return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function animate(duration, updateFn, token) {
+        return new Promise(resolve => {
+            const startTime = performance.now();
+            function frame(now) {
+                if (token !== animationToken) { resolve(false); return; }
+                const raw = Math.min((now - startTime) / duration, 1);
+                updateFn(easeInOutCubic(raw), raw);
+                drawScene();
+                if (raw < 1) requestAnimationFrame(frame);
+                else resolve(true);
+            }
+            requestAnimationFrame(frame);
+        });
+    }
+
+    function pause(ms, token) {
+        return new Promise(resolve => {
+            setTimeout(() => resolve(token === animationToken), ms);
+        });
+    }
+
+    async function animateOverlayAnchor(el, fromWorld, toWorld, localAnchor, duration, token) {
+        return animate(duration, ease => {
+            placeOverlayByAnchor(el, lerpPoint(fromWorld, toWorld, ease), localAnchor);
+        }, token);
+    }
+
+    function hideTools() {
+        rulerEl.style.opacity = '0';
+        setSquareEl.style.opacity = '0';
+        pencilEl.style.opacity = '0';
+    }
+
+    function getStepData() {
+        return [
+            {
+                label: 'Bước 1.',
+                desc: `Vẽ đoạn thẳng $AB=${sideCm}\\text{ cm}$.`,
+                status: 'Đang vẽ đoạn thẳng AB...'
+            },
+            {
+                label: 'Bước 2.',
+                desc: `Vẽ đường thẳng vuông góc với $AB$ tại $A$. Xác định điểm $D$ trên đường thẳng đó sao cho $AD=${sideCm}\\text{ cm}$.`,
+                status: 'Đang dựng AD vuông góc với AB...'
+            },
+            {
+                label: 'Bước 3.',
+                desc: `Vẽ đường thẳng vuông góc với $AB$ tại $B$. Xác định điểm $C$ trên đường thẳng đó sao cho $BC=${sideCm}\\text{ cm}$.`,
+                status: 'Đang dựng BC vuông góc với AB...'
+            },
+            {
+                label: 'Bước 4.',
+                desc: 'Nối $C$ với $D$ ta được hình vuông $ABCD$.',
+                status: 'Đang nối D với C...'
+            }
+        ];
+    }
+
+    function updateUIState() {
+        for (let i = 1; i <= 4; i++) {
+            const btn = document.getElementById(`btn-step-${i}`);
+            btn.classList.remove('active-step', 'completed', 'clickable');
+            if (i < currentStep) btn.classList.add('completed');
+            else if (i === currentStep) btn.classList.add('active-step');
+            else btn.classList.add('clickable');
+        }
+        const steps = getStepData();
+        if (currentStep > 0) {
+            const data = steps[currentStep - 1];
+            statusIndicator.innerText = data.status;
+        }
+        const stepContainer = document.getElementById('step-content-container');
+        stepContainer.innerHTML = steps
+            .map((step, index) => {
+                const stepNumber = index + 1;
+                let cardClass = '';
+                if (stepNumber < currentStep || (stepNumber === currentStep && !isRunning)) {
+                    cardClass = 'completed-step-card';
+                } else if (stepNumber === currentStep && isRunning) {
+                    cardClass = 'active-step-card';
+                }
+                return `
+                    <div id="step-card-${stepNumber}" class="step-item ${cardClass} p-3.5 rounded-xl shadow-sm">
+                        <p class="step-instruction"><span class="step-label">${step.label}</span> ${step.desc}</p>
+                    </div>`;
+            })
+            .join('');
+        if (window.MathJax?.typesetPromise) {
+            if (MathJax.typesetClear) MathJax.typesetClear([stepContainer]);
+            MathJax.typesetPromise([stepContainer])
+                .then(() => {
+                    const latestCard = document.getElementById(`step-card-${currentStep}`);
+                    latestCard?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                })
+                .catch(error => {
+                    console.error('Không thể hiển thị công thức toán học:', error);
+                });
+        }
+    }
+
+    async function prepareRulerStep(placement, token) {
+        validatePlacement(placement);
+        const localAnchor = buildRuler();
+        rulerEl.style.opacity = '1';
+        const from = { x: placement.start.x, y: placement.start.y + 80 };
+        if (!await animateOverlayAnchor(rulerEl, from, placement.start, localAnchor, TOOL_MOVE_MS, token)) return false;
+        return pause(OBSERVE_MS, token);
+    }
+
+    async function prepareSetSquareStep(placement, token) {
+        validatePlacement(placement);
+        const localAnchor = buildSetSquare(placement);
+        setSquareEl.style.opacity = '1';
+        const direction = placement.orientation === 'left' ? 1 : -1;
+        const from = { x: placement.start.x + direction * 70, y: placement.start.y + 70 };
+        if (!await animateOverlayAnchor(setSquareEl, from, placement.start, localAnchor, TOOL_MOVE_MS, token)) return false;
+        return pause(OBSERVE_MS, token);
+    }
+
+    async function drawWithPencil(placement, progressKey, token) {
+        // Đặt đỉnh ngòi ngay tại vạch 0/điểm đầu, không chạy dọc xuống A hoặc B.
+        pencilEl.style.opacity = '0';
+        placePencilTip(placement.start);
+        pencilEl.style.opacity = '1';
+        if (!await pause(OBSERVE_MS, token)) return false;
+
+        return animate(DRAW_MS, ease => {
+            state[progressKey] = ease;
+            const currentPoint = pointOnStroke(placement, ease);
+            validateCurrentPoint(placement, currentPoint);
+            placePencilTip(currentPoint);
+        }, token);
+    }
+
+    async function executeStep(stepNum) {
+        if (isRunning) return false;
+        isRunning = true;
+        const token = ++animationToken;
+        currentStep = stepNum;
+        updateUIState();
+        sideInput.disabled = true;
+        hideTools();
+        finalBanner.style.opacity = '0';
+
+        try {
+            if (stepNum === 1) {
+                Object.assign(state, {
+                    abProgress: 0, adProgress: 0, bcProgress: 0, cdProgress: 0,
+                    showA: false, showB: false, showC: false, showD: false
+                });
+                drawScene();
+                if (!await prepareRulerStep(placements.AB, token)) return false;
+                if (!await drawWithPencil(placements.AB, 'abProgress', token)) return false;
+                state.showA = true; state.showB = true;
+            } else if (stepNum === 2) {
+                state.abProgress = 1; state.adProgress = 0;
+                state.showA = true; state.showB = true; state.showC = false; state.showD = false;
+                if (!await prepareSetSquareStep(placements.AD, token)) return false;
+                if (!await drawWithPencil(placements.AD, 'adProgress', token)) return false;
+                state.showD = true;
+            } else if (stepNum === 3) {
+                state.abProgress = 1; state.adProgress = 1; state.bcProgress = 0;
+                state.showA = true; state.showB = true; state.showD = true; state.showC = false;
+                if (!await prepareSetSquareStep(placements.BC, token)) return false;
+                if (!await drawWithPencil(placements.BC, 'bcProgress', token)) return false;
+                state.showC = true;
+            } else if (stepNum === 4) {
+                state.abProgress = 1; state.adProgress = 1; state.bcProgress = 1; state.cdProgress = 0;
+                state.showA = true; state.showB = true; state.showC = true; state.showD = true;
+                if (!await prepareRulerStep(placements.DC, token)) return false;
+                if (!await drawWithPencil(placements.DC, 'cdProgress', token)) return false;
+            }
+
+            drawScene();
+            if (!await pause(OBSERVE_MS, token)) return false;
+            hideTools();
+            if (stepNum === 4) {
+                finalBanner.style.opacity = '1';
+                statusIndicator.innerText = 'Hoàn thành dựng hình vuông ABCD!';
+            }
+            return true;
+        } catch (error) {
+            console.error(error);
+            statusIndicator.innerText = error.message;
+            hideTools();
+            return false;
+        } finally {
+            if (token === animationToken) {
+                isRunning = false;
+                updateUIState();
+            }
+        }
+    }
+
+    function goToStep(stepNum) {
+        if (!isRunning) executeStep(stepNum);
+    }
+    async function playAll() {
+        if (isRunning || isPlayingAll) return;
+        isPlayingAll = true;
+        for (let i = 1; i <= 4 && isPlayingAll; i++) {
+            const completed = await executeStep(i);
+            if (!completed || !isPlayingAll) break;
+            await new Promise(resolve => setTimeout(resolve, 800));
+        }
+        isPlayingAll = false;
+    }
+
+    function resetSimulation() {
+        animationToken++;
+        isRunning = false;
+        isPlayingAll = false;
+        currentStep = 0;
+        Object.assign(state, {
+            abProgress: 0, adProgress: 0, bcProgress: 0, cdProgress: 0,
+            showA: false, showB: false, showC: false, showD: false
+        });
+        hideTools();
+        finalBanner.style.opacity = '0';
+        sideInput.disabled = false;
+        statusIndicator.innerText = 'Trạng thái: Đã đặt lại, sẵn sàng vẽ.';
+        for (let i = 1; i <= 4; i++) {
+            const btn = document.getElementById(`btn-step-${i}`);
+            btn.classList.remove('active-step', 'completed');
+            btn.classList.add('clickable');
+        }
+        updateUIState();
+        drawScene();
+    }
+
+    function resizeCanvas() {
+        animationToken++;
+        isRunning = false;
+        isPlayingAll = false;
+        hideTools();
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        cw = rect.width;
+        ch = rect.height;
+        canvas.width = Math.round(cw * dpr);
+        canvas.height = Math.round(ch * dpr);
+        canvas.style.width = cw + 'px';
+        canvas.style.height = ch + 'px';
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        computeGeometry();
+        buildRuler();
+        drawScene();
+    }
+
+    function updateParams() {
+        let value = parseFloat(sideInput.value);
+        if (!Number.isFinite(value)) value = 4;
+        value = Math.min(6, Math.max(2, value));
+        sideInput.value = value;
+        sideCm = value;
+        document.getElementById('banner-val').innerText = sideCm;
+        resizeCanvas();
+        resetSimulation();
+    }
+
+    document.getElementById('btn-apply').addEventListener('click', () => {
+        if (!isRunning) updateParams();
+    });
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('load', () => {
+        resizeCanvas();
+        resetSimulation();
+    });
+</script>
+</body>
+</html>
